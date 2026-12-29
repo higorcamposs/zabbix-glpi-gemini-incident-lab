@@ -1,14 +1,22 @@
-# zabbix-glpi-gemini-incident-lab
+# Do alerta no Zabbix ao chamado no GLPI
 
-Laboratorio didatico de **IA aplicada em Operacoes de TI** com fluxo **real**:
+Este laboratório de IA aplicada a operações de TI compara dois chamados gerados a partir do mesmo tipo de alerta. Um fluxo registra os dados técnicos. O outro usa o Gemini para propor uma análise que a equipe de suporte pode validar.
 
-**Zabbix 7 → Webhook → API Python → Gemini API (Free Tier) → GLPI → Chamado enriquecido**
+**Zabbix 7 → webhook → API Python → Gemini → GLPI**
 
-O fluxo principal utiliza a **API do Gemini** (Google AI) para realizar a análise inteligente. O modo `mock` existe apenas como fallback pedagógico.
+## O que observar na demonstração
 
----
+Exemplo ilustrativo para uma utilização de CPU de 95% nos dois hosts de teste.
 
-## 🚀 Primeiro uso — Passo a passo completo
+| Fluxo tradicional | Fluxo com Gemini |
+|---|---|
+| `srv-linux-traditional` · `cpu.util=95` | `srv-linux-ai` · `cpu.util=95` |
+| O chamado registra host, indicador e valor. | O chamado inclui um resumo, hipóteses de impacto e verificações para N1 e N2. |
+| O analista decide o que verificar primeiro. | O analista valida a sugestão, por exemplo, conferir quais processos consomem mais CPU. |
+
+A utilização alta, sozinha, não identifica o processo responsável. O modo `mock` simula a análise e deve ser identificado separadamente nas comparações.
+
+[Avalie os dois fluxos em dez cenários](docs/avaliacao-de-incidentes.md).\n\n## 🚀 Primeiro uso — Passo a passo completo
 
 Para uma experiência real, siga esta ordem:
 
@@ -55,16 +63,16 @@ Se o seu ambiente já estiver configurado e funcional (API Gemini e GLPI), você
 
 ---
 
-## 1. O que e este projeto
+## 1. O que é este projeto
 
-Repositorio unico para palestras e workshops que demonstra:
+Repositório único para palestras e workshops que demonstra:
 
-| Cenario | Host | Fluxo | Resultado no GLPI |
+| Cenário | Host | Fluxo | Resultado no GLPI |
 |---------|------|-------|-------------------|
-| Automacao tradicional | `srv-linux-traditional` | Zabbix → API → GLPI | Chamado tecnico simples |
-| Operacao inteligente | `srv-linux-ai` | Zabbix → API → **Gemini** → GLPI | Chamado com analise operacional |
+| Automação tradicional | `srv-linux-traditional` | Zabbix → API → GLPI | Chamado técnico simples |
+| Operação inteligente | `srv-linux-ai` | Zabbix → API → **Gemini** → GLPI | Chamado com análise operacional |
 
-Hosts sao **fake** (itens Zabbix trapper). Nao e necessario servidor Linux real.
+Os hosts são simulados com itens Zabbix trapper. O laboratório dispensa um servidor Linux externo.
 
 ## 2. Arquitetura
 
@@ -90,12 +98,12 @@ Detalhes em [docs/architecture.md](docs/architecture.md).
 |-------|-------------|------------|
 | Trigger Zabbix | Sim | Sim |
 | Webhook | `POST /webhook/zabbix/plain` | `POST /webhook/zabbix/gemini` |
-| IA | Nao | Gemini interpreta alerta |
-| Titulo GLPI | `[Zabbix] ...` | `[AI/Zabbix] ...` |
-| Conteudo | Dados tecnicos do alerta | Dados + resumo, impacto, causa, passos N1/N2 |
-| Governanca | Automacao simples | Aviso: validar antes de agir em producao |
+| IA | Não | Gemini interpreta alerta |
+| Título GLPI | `[Zabbix] ...` | `[AI/Zabbix] ...` |
+| Conteúdo | Dados técnicos do alerta | Dados + resumo, impacto, causa, passos N1/N2 |
+| Governança | Automação simples | Aviso: validar antes de agir em produção |
 
-## 4. Pre-requisitos
+## 4. Pré-requisitos
 
 - Docker e Docker Compose v2
 - ~4 GB RAM livres
@@ -120,19 +128,19 @@ Guia detalhado: [docs/gemini-api-setup.md](docs/gemini-api-setup.md)
 cp .env.example .env
 ```
 
-Variaveis obrigatorias para o fluxo completo:
+Configure as variáveis abaixo no `.env` local. Use valores exclusivos para o webhook e para cada senha. Mantenha as credenciais dos serviços e do bootstrap sincronizadas.
 
 ```env
-WEBHOOK_SHARED_SECRET=lab-webhook-secret
+WEBHOOK_SHARED_SECRET=
 AI_PROVIDER=gemini
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash-lite
 GLPI_API_USERNAME=zabbix-integration
-GLPI_API_PASSWORD=zabbix-integration-pass
-ZABBIX_DB_PASSWORD=zbx_lab_pass
-ZABBIX_DB_ROOT_PASSWORD=zbx_lab_root_pass
-GLPI_DB_PASSWORD=glpi_lab_pass
-GLPI_DB_ROOT_PASSWORD=glpi_lab_root_pass
+GLPI_API_PASSWORD=
+ZABBIX_DB_PASSWORD=
+ZABBIX_DB_ROOT_PASSWORD=
+GLPI_DB_PASSWORD=
+GLPI_DB_ROOT_PASSWORD=
 ```
 
 ## 7. Como subir o lab
@@ -185,12 +193,7 @@ Objetos criados pelo bootstrap:
 
 No fluxo padrao deste repositorio, o GLPI ja sobe instalado e com API habilitada pelo bootstrap.
 
-Usuario de integracao padrao:
-
-```env
-GLPI_API_USERNAME=zabbix-integration
-GLPI_API_PASSWORD=zabbix-integration-pass
-```
+Consulte `GLPI_API_USERNAME` e `GLPI_API_PASSWORD` no `.env` local para identificar a conta de integração.
 
 Se quiser reexecutar o bootstrap do GLPI manualmente:
 
@@ -202,12 +205,12 @@ docker compose run --rm glpi-bootstrap
 
 Scripts em `examples/` (enviam valores trapper via `zabbix-sender` no container):
 
-| Cenario | Tradicional | Com Gemini |
+| Cenário | Tradicional | Com Gemini |
 |---------|-------------|------------|
 | CPU alta | `send_cpu_high_traditional.sh` | `send_cpu_high_ai.sh` |
-| Memoria alta | `send_memory_high_traditional.sh` | `send_memory_high_ai.sh` |
+| Memória alta | `send_memory_high_traditional.sh` | `send_memory_high_ai.sh` |
 | Disco cheio | `send_disk_full_traditional.sh` | `send_disk_full_ai.sh` |
-| Servico down | `send_service_down_traditional.sh` | `send_service_down_ai.sh` |
+| Serviço indisponível | `send_service_down_traditional.sh` | `send_service_down_ai.sh` |
 
 Valores de alerta: `cpu.util=95`, `memory.util=95`, `disk.util=95`, `service.status=0`
 
@@ -217,9 +220,9 @@ Abra dois chamados no GLPI:
 
 | Aspecto | Tradicional | Gemini |
 |---------|-------------|--------|
-| Titulo | `[Zabbix] High - ...` | `[AI/Zabbix] High - ...` |
-| Conteudo | Host, trigger, item, valor, link Zabbix | + resumo executivo, impacto, causa, passos N1/N2 |
-| Triagem N1 | Interpretacao manual | Rascunho estruturado para validar |
+| Título | `[Zabbix] High - ...` | `[AI/Zabbix] High - ...` |
+| Conteúdo | Host, trigger, item, valor, link Zabbix | + resumo executivo, impacto, causa, passos N1/N2 |
+| Triagem N1 | Interpretação manual | Rascunho estruturado para validar |
 | IA | Nenhuma | Gemini (ou aviso se JSON falhar) |
 
 ## 12. Como fazer recovery
@@ -265,12 +268,12 @@ A API registra aviso nos logs de que o fluxo enriquecido nao usa Gemini real.
 | Ticket nao aparece | GLPI API / bootstrap | `docker compose logs glpi-bootstrap gemini-incident-api` |
 | Dois tickets na subida | `AUTO_TRIGGER_DEMO_ALERTS=true` | Definir `false` no `.env` |
 
-## 15. Seguranca e governanca
+## 15. Segurança e governança
 
 - Nunca versione `.env` com credenciais reais (ja esta no `.gitignore`)
 - `GEMINI_API_KEY` e credenciais/tokens GLPI nunca sao logados
 - Webhook protegido por `WEBHOOK_SHARED_SECRET` (header `X-Webhook-Token`)
-- Chamados enriquecidos incluem: *"Analise gerada por IA para apoio operacional. Validar antes de executar acoes em producao."*
+- Chamados enriquecidos incluem: *"Analise gerada por IA para apoio operacional. Validar antes de executar acoes em produção."*
 - IA apoia triagem; decisoes operacionais exigem validacao humana
 
 ## 16. Roteiro de demonstracao para palestra
@@ -312,10 +315,10 @@ set +a
 curl -s http://localhost:8000/health | jq .
 
 curl -X POST "http://localhost:8000/demo/send-sample/plain?name=cpu_high" \
-  -H "X-Webhook-Token: $WEBHOOK_SHARED_SECRET" | jq .
+  -H "X-Webhook-Token: ${WEBHOOK_SHARED_SECRET:?Defina a variável no terminal}"
 ```
 
-## Estrutura do repositorio
+## Estrutura do repositório
 
 ```text
 .
@@ -336,7 +339,7 @@ curl -X POST "http://localhost:8000/demo/send-sample/plain?name=cpu_high" \
 └── .env.example
 ```
 
-## Documentacao adicional
+## Documentação adicional
 
 - [docs/gemini-api-setup.md](docs/gemini-api-setup.md) — Chave Gemini
 - [docs/glpi-api-setup.md](docs/glpi-api-setup.md) — Configuracao manual avancada do GLPI (opcional)
