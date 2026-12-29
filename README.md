@@ -16,7 +16,9 @@ Exemplo ilustrativo para uma utilização de CPU de 95% nos dois hosts de teste.
 
 A utilização alta, sozinha, não identifica o processo responsável. O modo `mock` simula a análise e deve ser identificado separadamente nas comparações.
 
-[Avalie os dois fluxos em dez cenários](docs/avaliacao-de-incidentes.md).\n\n## 🚀 Primeiro uso — Passo a passo completo
+[Avalie os dois fluxos em dez cenários](docs/avaliacao-de-incidentes.md).
+
+## 🚀 Primeiro uso — Passo a passo completo
 
 Para uma experiência real, siga esta ordem:
 
